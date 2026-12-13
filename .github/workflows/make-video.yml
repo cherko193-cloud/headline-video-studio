@@ -1,0 +1,173 @@
+name: Make video
+
+# Runs when you (the repo owner) open a "Make a video" request from the phone page
+# or the GitHub app, when you comment "/remake" on one, or when you tap
+# "Run workflow" on the Actions tab.
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      headline:
+        description: Headline
+        required: true
+      facts:
+        description: Key facts (separate with " | ")
+        required: false
+      script:
+        description: Your own script (optional, used word for word)
+        required: false
+      link:
+        description: Article link (optional, used when a Gemini key is set)
+        required: false
+      brand:
+        description: Page
+        type: choice
+        options: [pressbox, sportspicks1024]
+        default: pressbox
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: make-video-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  make:
+    # Only the repo owner and collaborators can start a video, so strangers
+    # opening issues on a public repo can't use up your minutes or credits.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' &&
+        (contains(github.event.issue.labels.*.name, 'video') || startsWith(github.event.issue.title, '🎬')) &&
+        contains(fromJSON('["OWNER","COLLABORATOR","MEMBER"]'), github.event.issue.author_association)) ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+        startsWith(github.event.comment.body, '/remake') &&
+        (contains(github.event.issue.labels.*.name, 'video') || startsWith(github.event.issue.title, '🎬')) &&
+        contains(fromJSON('["OWNER","COLLABORATOR","MEMBER"]'), github.event.comment.author_association))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Say it started
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY" --body "🎬 Making your video now. It usually takes 3 to 5 minutes. I'll post the MP4 here."
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter
+
+      - name: Get the backup offline voice
+        uses: actions/cache@v4
+        with:
+          path: voices
+          key: piper-voice-en-us-ryan-high-v1
+
+      - name: Download the backup voice if it isn't cached
+        run: |
+          mkdir -p voices
+          if [ ! -f voices/en-us-ryan-high.onnx ]; then
+            curl -sSfL https://github.com/rhasspy/piper/releases/download/v0.0.2/voice-en-us-ryan-high.tar.gz | tar xz -C voices
+          fi
+
+      - name: Install the app
+        run: pip install -r requirements.txt
+
+      - name: Make the video
+        id: make
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          FACTS_INPUT: ${{ github.event.inputs.facts }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # Run-workflow boxes are one line, so facts are separated with " | ".
+            python - <<'PY'
+          import json, os
+          path = os.environ["GITHUB_EVENT_PATH"]
+          ev = json.load(open(path))
+          ev["inputs"]["facts"] = "\n".join(f.strip() for f in os.environ.get("FACTS_INPUT", "").split("|"))
+          json.dump(ev, open("event.json", "w"))
+          PY
+            python -m studio.make --event event.json --out out
+          else
+            python -m studio.make --event "$GITHUB_EVENT_PATH" --out out
+          fi
+
+      - name: Publish the MP4
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLDER: ${{ steps.make.outputs.folder }}
+        run: |
+          TAG="video-${{ github.event.issue.number || 'run' }}-${{ github.run_number }}"
+          TITLE=$(python -c "import json;print(json.load(open('$FOLDER/script.json'))['headline'])")
+          cp "$FOLDER/video.mp4" "$FOLDER/${{ steps.make.outputs.slug }}.mp4"
+          {
+            echo "**$TITLE**"
+            echo
+            echo "${{ steps.make.outputs.seconds }}s · voice: ${{ steps.make.outputs.voice }} · script: ${{ steps.make.outputs.source }}"
+            echo
+            echo '```'
+            cat "$FOLDER/post.txt"
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file notes.md \
+            "$FOLDER/${{ steps.make.outputs.slug }}.mp4" "$FOLDER/thumbnail.jpg" "$FOLDER/captions.srt" "$FOLDER/post.txt"
+          echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/${{ steps.make.outputs.slug }}.mp4" >> "$GITHUB_OUTPUT"
+          echo "page=https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_OUTPUT"
+          echo "thumb=https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/thumbnail.jpg" >> "$GITHUB_OUTPUT"
+
+      - name: Keep a copy as a workflow file too
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.make.outputs.slug }}
+          path: |
+            ${{ steps.make.outputs.folder }}/video.mp4
+            ${{ steps.make.outputs.folder }}/thumbnail.jpg
+            ${{ steps.make.outputs.folder }}/captions.srt
+            ${{ steps.make.outputs.folder }}/post.txt
+            ${{ steps.make.outputs.folder }}/script.json
+          retention-days: 30
+
+      - name: Post the video on the request
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLDER: ${{ steps.make.outputs.folder }}
+          FLAGGED: ${{ steps.make.outputs.flagged }}
+        run: |
+          {
+            echo "✅ Your video is ready (${{ steps.make.outputs.seconds }} seconds)."
+            echo
+            echo "**[⬇️ Download the MP4](${{ steps.publish.outputs.url }})** · [All files](${{ steps.publish.outputs.page }})"
+            echo
+            echo "<img src=\"${{ steps.publish.outputs.thumb }}\" width=\"240\">"
+            echo
+            echo "Caption to paste:"
+            echo '```'
+            cat "$FOLDER/post.txt"
+            echo '```'
+            if [ -n "$FLAGGED" ]; then echo "⚠️ The script uses words on your avoid list: $FLAGGED. Edit and comment /remake to redo it."; fi
+            echo
+            echo "Voice: ${{ steps.make.outputs.voice }} · Script: ${{ steps.make.outputs.source }}. To redo it, edit the request and comment \`/remake\`."
+          } > comment.md
+          gh issue comment ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          gh issue close ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY" --reason completed || true
+
+      - name: Say it failed
+        if: failure() && github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY" --body "❌ The video didn't finish. Open the Actions tab to see why, then comment /remake to try again."
