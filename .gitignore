@@ -1,0 +1,10 @@
+out/
+voices/*.onnx
+voices/*.onnx.json
+voices/MODEL_CARD
+__pycache__/
+*.pyc
+event.json
+notes.md
+comment.md
+.env

@@ -1,0 +1,60 @@
+# Headline Video Studio settings.
+# You can edit this file right on github.com (tap the pencil icon).
+# Colors are hex codes like "#D4AF37".
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  max_seconds: 60          # the video never runs longer than this
+  end_card_seconds: 1.2    # how long the follow card stays after the last word
+  pad_to_max_within: 6     # if the video ends within this many seconds of max, hold the end card to hit it exactly
+  music: true              # soft built-in background beat (royalty-free, made by the app)
+  music_volume: 0.10
+
+voice:
+  # auto = ElevenLabs if an ELEVENLABS_API_KEY secret exists, otherwise the free
+  # Microsoft Edge voice, and the free offline voice as a backup.
+  engine: auto             # auto | elevenlabs | edge | piper
+  edge_voice: en-US-AndrewMultilingualNeural
+  edge_rate: "+8%"
+  elevenlabs_voice_id: pNInz6obpgDQGcFmaJgB   # "Adam" in the ElevenLabs voice library
+  elevenlabs_model: eleven_multilingual_v2
+  piper_model: voices/en-us-ryan-high.onnx
+  piper_speed: 0.92        # below 1.0 talks faster
+
+writer:
+  # Used only when a GEMINI_API_KEY secret exists. Free keys: aistudio.google.com
+  gemini_model: gemini-2.5-flash
+  target_words: 150        # about 55 to 60 seconds of narration
+
+# Words the script writer must avoid, and that the app flags if they show up.
+avoid_words: [parlay, parlays, units, "1u", sportsbook, wager, wagers, odds, bet, bets, betting, lock, locks]
+
+default_brand: pressbox
+
+brands:
+  pressbox:
+    name: PRESSBOX DAILY
+    say_as: Pressbox Daily
+    handle: "@pressboxdaily"
+    bg_top: "#0B1A33"
+    bg_bottom: "#02060D"
+    accent: "#E8B530"
+    alert: "#D7263D"
+    text: "#FFFFFF"
+    cta: FOLLOW FOR DAILY NFL & MLB NEWS
+    cta_spoken: Follow Pressbox Daily for your daily NFL and MLB news.
+    hashtags: ["#NFL", "#MLB", "#sportsnews", "#pressboxdaily"]
+  sportspicks1024:
+    name: SPORTS.PICKS1024
+    say_as: Sports Picks ten twenty-four
+    handle: "@sports.picks1024"
+    bg_top: "#0A1328"
+    bg_bottom: "#000000"
+    accent: "#D4AF37"
+    alert: "#D4AF37"
+    text: "#FFFFFF"
+    cta: FOLLOW FOR DAILY PICKS & ANALYSIS
+    cta_spoken: Follow Sports Picks ten twenty-four for daily analysis.
+    hashtags: ["#NFL", "#MLB", "#sportsanalysis", "#sportspicks1024"]

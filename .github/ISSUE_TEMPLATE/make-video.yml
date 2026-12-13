@@ -1,0 +1,38 @@
+name: 🎬 Make a video
+description: Turn a sports headline into a 60-second vertical video.
+title: "🎬 "
+labels: [video]
+body:
+  - type: input
+    id: headline
+    attributes:
+      label: Headline
+      placeholder: Bills clinch the AFC East with a win over Miami
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: Key facts (one per line)
+      description: Only these facts go in the video unless you paste your own script or set up the Gemini writer. Numbers become animated stat cards.
+      placeholder: |
+        Buffalo beat Miami 31-17 on Sunday.
+        Josh Allen threw for 312 yards and 3 touchdowns.
+  - type: textarea
+    id: script
+    attributes:
+      label: Your own script (optional)
+      description: Paste narration here (for example, written in the Gemini app) and it's read word for word. About 150 words fills 60 seconds.
+  - type: input
+    id: link
+    attributes:
+      label: Article link (optional)
+      description: Used by the Gemini writer if you've added a GEMINI_API_KEY.
+  - type: dropdown
+    id: brand
+    attributes:
+      label: Page
+      options:
+        - pressbox
+        - sportspicks1024
+      default: 0

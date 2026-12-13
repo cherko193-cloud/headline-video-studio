@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Headline Video Studio</title>
+<meta name="theme-color" content="#0B1A33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Video Studio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg:#060d1a; --panel:#0f1d36; --line:#24365a; --gold:#e8b530; --text:#f4f6fb; --muted:#9fb0cf; --red:#d7263d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:radial-gradient(1200px 600px at 50% -10%, #17305a 0%, var(--bg) 60%); color:var(--text);
+         font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; min-height:100vh;
+         padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  main { max-width: 560px; margin: 0 auto; padding: 18px 16px 60px; }
+  header { display:flex; align-items:center; gap:10px; margin: 6px 0 18px; }
+  header .logo { width:40px; height:40px; border-radius:10px; background:var(--gold); display:grid; place-items:center;
+                 color:#0b1a33; font-weight:900; font-size:22px; }
+  h1 { font-size:20px; margin:0; letter-spacing:.3px; }
+  h1 small { display:block; color:var(--muted); font-weight:500; font-size:13px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-weight:700; font-size:14px; margin:14px 0 6px; }
+  label:first-child { margin-top:0; }
+  .hint { color:var(--muted); font-size:13px; font-weight:400; }
+  input, textarea, select { width:100%; background:#0a1426; color:var(--text); border:1px solid var(--line); border-radius:12px;
+         padding:13px 14px; font:inherit; font-size:16px; outline:none; }
+  input:focus, textarea:focus, select:focus { border-color: var(--gold); }
+  textarea { min-height: 96px; resize: vertical; }
+  .pages { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pages button { padding:12px 8px; border-radius:12px; border:1px solid var(--line); background:#0a1426; color:var(--text);
+                  font-weight:800; font-size:14px; }
+  .pages button.on { border-color:var(--gold); background:#2a2410; color:var(--gold); }
+  details { margin-top:14px; }
+  summary { cursor:pointer; color:var(--gold); font-weight:700; font-size:14px; }
+  .go { margin-top:18px; width:100%; padding:16px; border:0; border-radius:14px; background:var(--gold); color:#0b1a33;
+        font-weight:900; font-size:18px; letter-spacing:.3px; }
+  .go:active { transform: scale(.98); }
+  .meter { font-size:13px; color:var(--muted); margin-top:6px; }
+  .steps { margin:0; padding-left:20px; color:var(--muted); font-size:14px; }
+  .steps li { margin:4px 0; }
+  h2 { font-size:16px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; }
+  h2 button { background:none; border:1px solid var(--line); color:var(--muted); border-radius:10px; padding:6px 10px; font-size:13px; }
+  .videos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .vid { background:#0a1426; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .vid img { width:100%; aspect-ratio:9/16; object-fit:cover; display:block; background:#111; }
+  .vid .t { font-size:12.5px; font-weight:700; padding:8px 9px 4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .vid .row { display:flex; gap:6px; padding:6px 9px 10px; }
+  .vid a, .vid button { flex:1; text-align:center; text-decoration:none; font-size:12.5px; font-weight:800; padding:8px 4px;
+         border-radius:9px; border:0; background:var(--gold); color:#0b1a33; }
+  .vid button { background:#1f2f4f; color:var(--text); }
+  .empty { color:var(--muted); font-size:14px; }
+  .setup { font-size:13px; color:var(--muted); }
+  .setup input { margin-top:6px; }
+  .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#fff;
+           color:#000; padding:10px 16px; border-radius:999px; font-weight:700; font-size:14px; opacity:0; transition:opacity .2s; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">▶</div>
+    <h1>Headline Video Studio<small>Headline in, 60-second vertical video out</small></h1>
+  </header>
+
+  <form class="card" id="form">
+    <label>Page</label>
+    <div class="pages" id="pages">
+      <button type="button" data-brand="pressbox" class="on">PRESSBOX DAILY</button>
+      <button type="button" data-brand="sportspicks1024">SPORTS.PICKS1024</button>
+    </div>
+
+    <label for="headline">Headline</label>
+    <input id="headline" required maxlength="140" placeholder="Bills clinch the AFC East with a win over Miami" autocomplete="off">
+
+    <label for="facts">Key facts <span class="hint">one per line, numbers become stat cards</span></label>
+    <textarea id="facts" placeholder="Buffalo beat Miami 31-17 on Sunday.&#10;Josh Allen threw for 312 yards and 3 touchdowns."></textarea>
+
+    <details id="more">
+      <summary>Paste your own script or an article link</summary>
+      <label for="script">Your own script <span class="hint">read word for word</span></label>
+      <textarea id="script" placeholder="Tip: ask the Gemini app for a 150-word, 60-second sports news script, then paste it here."></textarea>
+      <div class="meter" id="meter"></div>
+      <label for="link">Article link <span class="hint">used if the Gemini writer is set up</span></label>
+      <input id="link" type="url" inputmode="url" placeholder="https://..." autocomplete="off">
+    </details>
+
+    <button class="go" type="submit">🎬 Make my video</button>
+    <ol class="steps">
+      <li>GitHub opens with your request filled in. Tap <b>Create</b> (or <b>Submit new issue</b>).</li>
+      <li>In about 3 to 5 minutes the MP4 shows up on that request and below.</li>
+      <li>Tap <b>Download</b>, save to Photos, post.</li>
+    </ol>
+  </form>
+
+  <section class="card">
+    <h2>My videos <button id="refresh" type="button">Refresh</button></h2>
+    <div class="videos" id="videos"></div>
+    <p class="empty" id="empty">Loading…</p>
+  </section>
+
+  <section class="card setup" id="setupCard" hidden>
+    <b>Which GitHub repository is this?</b>
+    <input id="repo" placeholder="your-username/headline-video-studio" autocomplete="off">
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let brand = localStorage.getItem("brand") || "pressbox";
+
+  // Work out owner/repo from the GitHub Pages address (owner.github.io/repo/).
+  function repo() {
+    const saved = localStorage.getItem("repo");
+    const host = location.hostname;
+    if (host.endsWith(".github.io")) {
+      const owner = host.replace(".github.io", "");
+      const name = location.pathname.split("/").filter(Boolean)[0] || `${owner}.github.io`;
+      return `${owner}/${name}`;
+    }
+    return saved || "";
+  }
+  function needRepo() {
+    const r = repo();
+    $("setupCard").hidden = !!r && location.hostname.endsWith(".github.io");
+    $("repo").value = r;
+    return r;
+  }
+  $("repo").addEventListener("change", (e) => { localStorage.setItem("repo", e.target.value.trim()); loadVideos(); });
+
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+
+  function setBrand(b) {
+    brand = b; localStorage.setItem("brand", b);
+    document.querySelectorAll("#pages button").forEach((x) => x.classList.toggle("on", x.dataset.brand === b));
+  }
+  document.querySelectorAll("#pages button").forEach((x) => x.addEventListener("click", () => setBrand(x.dataset.brand)));
+  setBrand(brand);
+
+  $("script").addEventListener("input", () => {
+    const words = $("script").value.trim().split(/\s+/).filter(Boolean).length;
+    $("meter").textContent = words ? `${words} words ≈ ${Math.round(words / 2.75)} seconds${words > 165 ? " (long: it will be sped up a little)" : ""}` : "";
+  });
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const r = needRepo();
+    if (!r) { toast("Add your repository below first"); $("repo").focus(); return; }
+    const headline = $("headline").value.trim();
+    if (!headline) { $("headline").focus(); return; }
+    const p = new URLSearchParams({
+      template: "make-video.yml",
+      labels: "video",
+      title: `🎬 [${brand}] ${headline}`,
+      headline,
+      facts: $("facts").value.trim(),
+      script: $("script").value.trim(),
+      link: $("link").value.trim(),
+      brand,
+    });
+    window.open(`https://github.com/${r}/issues/new?${p.toString()}`, "_blank");
+  });
+
+  function captionFrom(body) {
+    const m = (body || "").match(/```\n?([\s\S]*?)```/);
+    return m ? m[1].trim() : "";
+  }
+
+  async function loadVideos() {
+    const r = needRepo();
+    const box = $("videos"), empty = $("empty");
+    box.innerHTML = "";
+    if (!r) { empty.textContent = "Add your repository below to see your videos."; return; }
+    empty.textContent = "Loading…";
+    try {
+      const res = await fetch(`https://api.github.com/repos/${r}/releases?per_page=20`, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(res.status);
+      const rel = (await res.json()).filter((x) => x.tag_name.startsWith("video-"));
+      if (!rel.length) { empty.textContent = "No videos yet. Make your first one above."; return; }
+      empty.textContent = "";
+      for (const v of rel) {
+        const mp4 = v.assets.find((a) => a.name.endsWith(".mp4"));
+        const jpg = v.assets.find((a) => a.name.endsWith(".jpg"));
+        if (!mp4) continue;
+        const el = document.createElement("div");
+        el.className = "vid";
+        el.innerHTML = `<img alt="" loading="lazy"><div class="t"></div><div class="row"><a>Download</a><button type="button">Caption</button></div>`;
+        if (jpg) el.querySelector("img").src = jpg.browser_download_url;
+        el.querySelector(".t").textContent = v.name;
+        const a = el.querySelector("a");
+        a.href = mp4.browser_download_url;
+        a.setAttribute("download", mp4.name);
+        el.querySelector("button").addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(captionFrom(v.body) || v.name); toast("Caption copied"); }
+          catch { toast("Couldn't copy on this phone"); }
+        });
+        box.appendChild(el);
+      }
+    } catch (err) {
+      empty.innerHTML = `Videos can't be listed here (the repository may be private). <a style="color:var(--gold)" href="https://github.com/${r}/releases">Open them on GitHub</a>.`;
+    }
+  }
+  $("refresh").addEventListener("click", loadVideos);
+  loadVideos();
+})();
+</script>
+</body>
+</html>
