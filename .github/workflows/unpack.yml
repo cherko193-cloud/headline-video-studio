@@ -1,10 +1,10 @@
 name: Unpack app files
 
-# One-time helper: turns bundle.b64 (uploaded from the phone-friendly web editor)
-# into the real project files, then removes the bundle. Safe to leave in place.
+# One-time helper: turns an uploaded .tgz bundle of the app into the real
+# project files, then removes the bundle. Safe to leave in place.
 on:
   push:
-    paths: ["bundle.b64"]
+    paths: ["*.tgz"]
   workflow_dispatch:
 
 permissions:
@@ -19,13 +19,12 @@ jobs:
 
       - name: Unpack the bundle
         run: |
-          if [ ! -f bundle.b64 ]; then echo "Nothing to unpack."; exit 0; fi
-          base64 -d bundle.b64 | tar -xz
-          git rm -q bundle.b64
-          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter
-          mkdir -p assets/fonts
-          for f in InterDisplay-Black InterDisplay-BlackItalic Inter-Bold Inter-ExtraBold; do
-            cp "/usr/share/fonts/opentype/inter/$f.otf" assets/fonts/
+          shopt -s nullglob
+          bundles=(*.tgz)
+          if [ ${#bundles[@]} -eq 0 ]; then echo "Nothing to unpack."; exit 0; fi
+          for f in "${bundles[@]}"; do
+            tar -xzf "$f" --exclude='.github/workflows/*'
+            git rm -q "$f"
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
