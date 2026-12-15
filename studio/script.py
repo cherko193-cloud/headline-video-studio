@@ -34,6 +34,24 @@ NUMBER_RE = re.compile(
 
 UNIT_SHORT = {"million": "M", "billion": "B", "percent": "%"}
 
+# A headline that starts with "What if" makes a what-if video: a "WHAT-IF · NOT FACT"
+# label stays on screen the whole time and guesses are titled PROJECTION.
+WHAT_IF_RE = re.compile(r"^\W*what[\s-]*if\b", re.IGNORECASE)
+PROJECTION_RE = re.compile(r"\b(would|projection|projected)\b", re.IGNORECASE)
+
+
+def label_what_if(script: dict) -> dict:
+    if not WHAT_IF_RE.match(script.get("headline", "")):
+        return script
+    script["label"] = "WHAT-IF · NOT FACT"
+    script["pill"] = "WHAT-IF"
+    for seg in script["segments"]:
+        if seg["kind"] == "hook":
+            seg["card"]["title"] = "WHAT-IF"
+        elif seg["kind"] == "fact" and PROJECTION_RE.search(seg["text"]):
+            seg["card"]["title"] = "PROJECTION"
+    return script
+
 
 def split_sentences(text: str) -> list[str]:
     text = re.sub(r"\s+", " ", text.strip())
@@ -111,7 +129,7 @@ def from_own_script(headline: str, own: str, brand: dict) -> dict:
         else:
             segments.append({"kind": "fact", "text": s, "card": make_card(s, i)})
     segments.append({"kind": "cta", "text": sentences[-1], "card": {}} if cta_given else _cta(brand))
-    return {"headline": headline, "segments": merge_short(segments), "source": "your script"}
+    return label_what_if({"headline": headline, "segments": merge_short(segments), "source": "your script"})
 
 
 def from_template(headline: str, facts: list[str], brand: dict) -> dict:

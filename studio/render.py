@@ -203,7 +203,8 @@ class Renderer:
     def _build_header(self) -> None:
         self.brand_img = text_img(self.brand["name"], "blackit", 50, self.white)
         self.handle_img = text_img(self.brand.get("handle", ""), "bold", 34, (*self.white, 200))
-        self.breaking_img = text_img("BREAKING NEWS", "black", 40, self.white)
+        self.breaking_img = text_img(self.script.get("pill") or "BREAKING NEWS", "black", 40, self.white)
+        self.label_img = text_img(self.script["label"], "black", 34, self.dark) if self.script.get("label") else None
 
     def _panel(self, w: int, h: int, fill_alpha: int = 225) -> Image.Image:
         im = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0))
@@ -282,11 +283,22 @@ class Renderer:
         x = 60 - (1 - k) * 400
         paste(canvas, self.brand_img, x, 180)
         d.rectangle((x, 180 + self.brand_img.height + 6, x + 120 * k, 180 + self.brand_img.height + 12), fill=self.accent)
-        paste(canvas, self.handle_img, self.W - 60 - self.handle_img.width, 196, 0.85 * k)
+        if not self.label_img:  # a what-if label takes the handle's spot
+            paste(canvas, self.handle_img, self.W - 60 - self.handle_img.width, 196, 0.85 * k)
         # progress bar
         p = min(1, t / self.duration)
         d.rectangle((60, 286, self.W - 60, 292), fill=mix(self.top, self.white, 0.18))
         d.rectangle((60, 286, 60 + (self.W - 120) * p, 292), fill=self.accent)
+
+    def draw_label(self, canvas: Image.Image) -> None:
+        """Keeps the what-if label in the top corner for the whole video, end card included."""
+        if not self.label_img:
+            return
+        d = ImageDraw.Draw(canvas)
+        w, h = self.label_img.width + 48, 60
+        x, y = self.W - 60 - w, 180
+        d.rounded_rectangle((x, y, x + w, y + h), radius=30, fill=self.accent)
+        paste(canvas, self.label_img, x + 24, y + (h - self.label_img.height) // 2)
 
     def draw_hook(self, canvas: Image.Image, d: ImageDraw.ImageDraw, t: float, card: dict, a: float, b: float) -> None:
         local = t - a
@@ -439,6 +451,7 @@ class Renderer:
         self.draw_captions(canvas, t)
         if t >= self.cta_start:
             self.draw_end(canvas, d, t)
+        self.draw_label(canvas)
         return canvas
 
     # ---- output
